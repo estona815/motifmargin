@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f7f5ed">
+  <meta name="description" content="Plan two straight-match curtain panels and see the exact extra fabric needed to align a repeating motif.">
+  <title>MotifMargin — Curtain cut planner</title>
+  <link rel="icon" type="image/svg+xml" href="mark.svg">
+  <link rel="stylesheet" href="style.css">
+  <script defer src="cut-math.js"></script>
+  <script defer src="fabric.js"></script>
+  <script defer src="app.js"></script>
+</head>
+<body>
+  <a class="skip-link" href="#planner">Skip to cut planner</a>
+  <header class="mast"><div class="wrap mast-inner">
+    <a class="brand" href="#planner" aria-label="MotifMargin cut planner"><img src="mark.svg" alt="" width="32" height="32">MotifMargin</a>
+    <a class="method-link" href="#method">How it works <span aria-hidden="true">↘</span></a>
+  </div></header>
+  <main class="wrap" id="planner">
+    <div class="intro">
+      <div class="intro-copy">
+        <h1>Curtain cut planner<span>.</span></h1>
+        <p>Match the pattern across two curtain panels and see how much fabric to buy.</p>
+      </div>
+      <section class="first-cut" id="first-cut" aria-labelledby="first-cut-title">
+        <div>
+          <h2 id="first-cut-title">Start panel B at</h2>
+          <strong id="primary-cut">—</strong>
+        </div>
+        <div class="cut-context">
+          <span>From the start of the roll</span>
+          <span id="cut-alignment"></span>
+        </div>
+      </section>
+    </div>
+    <noscript><p class="error">Enable JavaScript to calculate and display a cut plan.</p></noscript>
+    <div class="workspace">
+      <details class="measure" id="measure" open>
+        <summary><span>Measurements</span><span class="disclosure" aria-hidden="true">⌄</span></summary>
+        <div class="measure-inner">
+          <p class="measure-note">Both panels use these lengths.</p>
+          <form id="inputs" novalidate>
+            <label for="repeat">Vertical pattern repeat<span class="sr"> in centimetres</span></label>
+            <div class="field"><input type="number" inputmode="decimal" min="0" max="1000" step="0.01" id="repeat" value="32" aria-describedby="repeat-tip"><span>cm</span></div>
+            <small id="repeat-tip">Distance between identical motifs. Use 0 for plain fabric.</small>
+            <label for="height">Finished panel height<span class="sr"> in centimetres</span></label>
+            <div class="field"><input type="number" inputmode="decimal" min="0.01" max="1000" step="0.01" id="height" value="135"><span>cm</span></div>
+            <div class="hems"><div>
+              <label for="top">Top allowance<span class="sr"> in centimetres</span></label><div class="field"><input type="number" inputmode="decimal" min="0" max="1000" step="0.01" id="top" value="5"><span>cm</span></div>
+            </div><div>
+              <label for="bottom">Bottom allowance<span class="sr"> in centimetres</span></label><div class="field"><input type="number" inputmode="decimal" min="0" max="1000" step="0.01" id="bottom" value="5"><span>cm</span></div>
+            </div></div>
+            <p id="input-error" class="error" role="alert" hidden></p>
+            <button type="button" class="reset" id="restore"><span aria-hidden="true">↺</span> Restore example</button>
+          </form>
+        </div>
+      </details>
+      <section class="preview" aria-labelledby="preview-title">
+        <div class="preview-head"><h2 id="preview-title">Seam preview</h2>
+          <fieldset class="switch"><legend class="sr">Cut arrangement</legend>
+            <label><input type="radio" name="mode" value="matched" checked><span>Matched</span></label>
+            <label><input type="radio" name="mode" value="plain"><span>End to end</span></label>
+          </fieldset>
+        </div>
+        <figure class="swatch">
+          <div class="fabric-stage"><canvas id="fabric" role="img" aria-label="Pattern across two adjacent panels"></canvas>
+            <span id="unavailable" hidden>Enter valid measurements to see the fabric.</span></div>
+          <div class="panel-names" aria-hidden="true"><span>Panel A</span><span>Panel B</span></div>
+          <figcaption id="swatch-note"></figcaption>
+        </figure>
+      </section>
+    </div>
+    <section class="plan" aria-labelledby="plan-title">
+      <div class="section-heading"><h2 id="plan-title">Cut plan</h2><span id="arrangement"></span></div>
+      <div class="metrics">
+        <div><span>Total roll length</span><strong id="total">—</strong></div>
+        <div><span>Between-panel offcut</span><strong id="gap">—</strong></div>
+        <div><span>Cut length per panel</span><strong id="length">—</strong></div>
+      </div>
+      <div class="roll-group" id="roll-group">
+        <div class="roll-label">Along the roll <span aria-hidden="true">→</span></div>
+        <div class="roll" aria-hidden="true"><span id="roll-a">Panel A</span><i id="roll-gap"></i><span id="roll-b">Panel B</span></div>
+        <div class="ruler" id="ruler" aria-hidden="true"></div>
+      </div>
+      <table><caption class="sr">Cut positions from the beginning of the roll, in centimetres</caption>
+        <thead><tr><th scope="col">Panel</th><th scope="col">Start cut</th><th scope="col">End cut</th></tr></thead>
+        <tbody><tr><th scope="row"><i class="key a"></i>Panel A</th><td id="a-start">—</td><td id="a-end">—</td></tr>
+        <tr><th scope="row"><i class="key b"></i>Panel B</th><td id="b-start">—</td><td id="b-end">—</td></tr></tbody>
+      </table>
+      <p class="sr" role="status" id="result-status"></p>
+    </section>
+    <details class="method" id="method"><summary>How the cuts are calculated <span aria-hidden="true">+</span></summary>
+      <div><p>Add the finished height and both allowances for each raw panel. Cut panel A from the beginning of the roll. For a straight match, move the start of panel B to the first whole repeat at or after the end of A. With equal top allowances, the motifs line up at the finished top edges.</p>
+      <p>Measure along the roll, with both panels facing the same direction. This estimates two equal-height panels, each one fabric width, on an undamaged roll. The length excludes shrinkage, squaring, damaged ends and extra fabric to center a chosen motif. Verify the repeat on your cloth before cutting.</p></div>
+    </details>
+  </main>
+  <footer class="wrap"><span>MotifMargin</span><span>All measurements in centimetres</span></footer>
+</body>
+</html>
