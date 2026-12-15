@@ -33,6 +33,17 @@
       tick.textContent = CutMath.format(value) + (value === total ? ' cm' : '');
       rule.append(tick);
     }
+    // Keep the exact total and origin. Skip only interior labels that collide.
+    const labels = Array.from(rule.children);
+    const rects = labels.map(label => label.getBoundingClientRect());
+    let limit = rects[rects.length - 1].left - 6;
+    for (let i = labels.length - 2; i > 0; i--) {
+      if (rects[i].right > limit || rects[i].left < rects[0].right + 6) {
+        labels[i].remove();
+      } else {
+        limit = rects[i].left - 6;
+      }
+    }
   }
   function render() {
     for (const field of fields) {
