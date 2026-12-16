@@ -194,6 +194,7 @@
       button.textContent = 'Use '+cm(best.height)+' per panel';
       button.onclick = () => {
         find('height').value = String(best.height/100);
+        remember();
         render();
         find('ceiling').tabIndex = -1;
         find('ceiling').focus();
@@ -290,7 +291,6 @@
   document.addEventListener('input',remember);
   document.addEventListener('change',remember);
   find('restore').addEventListener('click',remember);
-  find('use-size').addEventListener('click',()=>queueMicrotask(remember));
   window.addEventListener('pageshow',()=>setTimeout(restorePlan,0));
   window.addEventListener('popstate',()=>setTimeout(restorePlan,0));
   find('measure').open = !window.matchMedia('(max-width:680px)').matches;
