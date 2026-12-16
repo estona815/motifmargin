@@ -95,6 +95,7 @@
   paper.id = 'cut-sheet';
   document.body.append(paper);
   function prepareSheet() {
+    render();
     paper.replaceChildren();
     function line(tag, text) {
       const el = document.createElement(tag);
@@ -266,6 +267,32 @@
     modeControls[0].checked = true;
     render();
   });
+  // Native history restoration may run after pageshow and skip dynamic inputs.
+  // Store only the measurements for this navigation entry, never in the URL.
+  const keys = [...fields,'available'];
+  function remember() {
+    const values = keys.map(id=>find(id).value);
+    const mode = modeControls.find(input=>input.checked)?.value;
+    try {
+      history.replaceState({...history.state,motifPlan:{values,mode,exampleRoll}},'');
+    } catch (_) { /* Local viewers may disable history writes. Recompute from the form. */ }
+  }
+  function restorePlan() {
+    const plan = history.state?.motifPlan;
+    if (Array.isArray(plan?.values) && plan.values.length === keys.length &&
+        plan.values.every(v=>typeof v==='string') && modeControls.some(el=>el.value===plan.mode)) {
+      keys.forEach((id,i)=>{if(find(id).value!==plan.values[i])find(id).value=plan.values[i]});
+      modeControls.forEach(el=>el.checked=el.value===plan.mode);
+      exampleRoll = Boolean(plan.exampleRoll) && find('available').value==='340';
+    } else if (find('available').value!=='340') exampleRoll=false;
+    render();
+  }
+  document.addEventListener('input',remember);
+  document.addEventListener('change',remember);
+  find('restore').addEventListener('click',remember);
+  find('use-size').addEventListener('click',()=>queueMicrotask(remember));
+  window.addEventListener('pageshow',()=>setTimeout(restorePlan,0));
+  window.addEventListener('popstate',()=>setTimeout(restorePlan,0));
   find('measure').open = !window.matchMedia('(max-width:680px)').matches;
   document.querySelector('.method-link').addEventListener('click',() => { find('method').open = true; });
   if (location.hash === '#method') find('method').open = true;
