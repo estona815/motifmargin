@@ -56,6 +56,34 @@
     '<p>Both panels keep the same allowances. The maximum uses the current arrangement and the planner’s 1,000 cm height limit. Reserve any extra fabric for trimming before entering the usable length.</p></div>';
   find('method').before(stock);
 
+  const mark = find('first-cut');
+  const group = document.createElement('div');
+  group.style.minWidth = '0';
+  mark.before(group);
+  const rollCheck = document.createElement('button');
+  rollCheck.type = 'button';
+  rollCheck.id = 'check-roll';
+  rollCheck.setAttribute('aria-controls','stock');
+  rollCheck.style.cssText = 'display:flex;gap:10px;align-items:center;justify-content:space-between;width:100%;min-height:44px;margin-top:5px;padding:9px 14px;border:0;border-radius:4px;text-align:left;font:600 14px/1.4 var(--sans);cursor:pointer';
+  const balance = document.createElement('span');
+  balance.setAttribute('role','status');
+  const edit = document.createElement('span');
+  edit.style.cssText = 'text-decoration:underline;white-space:nowrap';
+  edit.textContent = 'Edit roll';
+  rollCheck.append(balance,edit);
+  group.append(mark,rollCheck);
+  rollCheck.onclick = () => {
+    stock.open = true;
+    find('available').focus();
+    find('available').scrollIntoView({block:'center'});
+  };
+  let exampleRoll = true;
+  function showRoll(message,warning){
+    balance.textContent = message;
+    rollCheck.style.background = warning ? '#f8dfcc' : '#e0eadf';
+    rollCheck.style.color = warning ? '#752e14' : '#224438';
+  }
+
   const printButton = document.createElement('button');
   printButton.type = 'button';
   printButton.id = 'print-plan';
@@ -125,12 +153,16 @@
     find('keep-height').textContent = find('ceiling').textContent = find('next-size').textContent = '';
     find('keep-height').hidden = true;
     if (!current || !valid) {
+      showRoll(!valid ? 'Check roll length before cutting.' : 'Roll fit unknown. Check measurements.',true);
       find('fits').textContent = !valid ? 'Enter 0 to 6,000 cm with up to two decimal places.' : 'Correct the measurements first.';
       return;
     }
     const available = Math.round(Number(raw)*100);
     const mode = current.mode === 'matched' ? 'Matched' : 'End to end';
     const delta = available-current.total, best = largest(current,available);
+    const label = (exampleRoll ? 'Example roll' : 'Roll')+' · '+cm(available);
+    showRoll(label+' · '+(delta<0 ? 'Short by '+cm(-delta)+' / Do not cut' :
+      delta===0 ? 'Exact fit, no spare fabric' : cm(delta)+' left'),delta<0);
     find('fits').textContent = mode+' · Current plan '+(delta<0?'needs '+cm(-delta)+' more.':'fits with '+cm(delta)+' left.');
     // Compare only the requested height. The maximum below is a separate choice.
     const phase = current.repeat ? current.length % current.repeat : 0;
@@ -167,7 +199,7 @@
       };
     }
   }
-  find('available').addEventListener('input',refreshStock);
+  find('available').addEventListener('input',() => { exampleRoll = false; refreshStock(); });
   function render() {
     for (const field of fields) {
       find(field).removeAttribute('aria-invalid');
@@ -228,6 +260,7 @@
   find('inputs').addEventListener('submit',event => event.preventDefault());
   modeControls.forEach(input => input.addEventListener('change',render));
   find('restore').addEventListener('click',() => {
+    exampleRoll = true;
     find('available').value = '340';
     find('inputs').reset();
     modeControls[0].checked = true;
