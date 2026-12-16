@@ -29,3 +29,11 @@ Use Node.js 18 or later to run `node --test cut-math.test.cjs`. The suite checks
 Prepared for the [Creators AI Winter Challenge](https://creators-ai-winter-challenge.devpost.com/) under its [published rules](https://creators-ai-winter-challenge.devpost.com/rules). After reviewing the working interface, the entrant chose the matched second cut (160 cm in the example) as the value to put first. That decision is implemented in the first screen on desktop and mobile. The figure is recalculated when measurements or the arrangement change.
 
 OpenAI Codex proposed the concept and generated the initial interface, calculation and drawing code, procedural textile, tests and documentation. Codex implemented and tested this revision in response to the entrant's design choice. The application itself uses deterministic arithmetic and drawing code. No model runs in the application. No external datasets, stock textures, third-party runtime libraries or pre-existing competition project code are incorporated.
+
+## A repeat between measurements
+
+Set the finished height to 150 cm, allowances to 5 cm each and repeat to 32 cm. Enter a 351.94 cm roll. The grid from 31.90 through 32.10 cm passes at every 0.01 cm step. But at 31.995 cm, five repeats span 159.975 cm. Six plus the second 160 cm panel require 351.97 cm. To cover this full range of possible uniform repeats, allow 352 cm. Recheck the actual repeat before marking the second cut.
+
+For cut length L and repeat r, required length is L + ceil(L/r) × r. Put n = ceil(L/high). For n repeats the largest requirement is at high. If low < L/n, just below L/n the layout needs n + 1 repeats and the requirement approaches 2L + L/n. Each later jump has a smaller upper limit. Take the larger bound and round up to the next hundredth of a centimetre if needed. This protects the length allowance only. A varying print along one roll is outside the model.
+
+Run `python3 -B repeat_bound.py` with Node installed to check 5,006 intervals by independently enumerating all feasible repeat counts using rational arithmetic.

@@ -44,7 +44,21 @@
     return new Intl.NumberFormat('en', {maximumFractionDigits: 2}).format(units / 100);
   }
 
-  const api = Object.freeze({calculate, format});
+  // All lengths in hundredths of a cm. Cover a uniform repeat anywhere
+  // in the CLOSED range, including values between input ticks.
+  function rollBound(length, low, high) {
+    if (![length,low,high].every(Number.isSafeInteger) ||
+        length<1 || length>300000 || low<1 || high>100000 || low>high)
+      throw new RangeError('Invalid cut length or repeat interval');
+    const n = Math.ceil(length / high);
+    // With n repeats the furthest possible start is n * high.
+    // Below length/n, n+1 repeats can approach (n+1)*length/n.
+    // Later jumps are smaller. Equality at low excludes that left limit.
+    const endpoint = length + n * high;
+    return n * low < length ?
+      Math.max(endpoint, 2 * length + Math.ceil(length / n)) : endpoint;
+  }
+  const api = Object.freeze({calculate, format, rollBound});
   if (typeof module === 'object' && module.exports) module.exports = api;
   else window.CutMath = api;
 }());

@@ -88,7 +88,7 @@
   const nearby = document.createElement('p');
   nearby.id = 'repeat-check';
   nearby.setAttribute('role','status');
-  nearby.style.cssText = 'margin:8px 0 0;font:500 13px/1.45 var(--sans);overflow-wrap:anywhere';
+  nearby.style.cssText = 'margin:8px 0 0;font:500 13px/1.45 var(--sans);overflow-wrap:anywhere;white-space:pre-line';
   group.append(nearby);
   function repeatCheck(plan, available) {
     if (!plan.repeat || plan.mode !== 'matched') return '';
@@ -100,8 +100,13 @@
     }
     const prefix = 'Repeat check · '+cm(low)+' to '+cm(high)+' in 0.01 cm steps. ';
     const result = worst > available ? 'Short by '+cm(worst-available)+' at most.' :
-      'All tested repeats fit.';
-    return prefix+'Most fabric: '+cm(worst)+' at '+cm(at)+'. '+result+' Recheck before cutting.';
+      'All sampled values fit.';
+    const bound = CutMath.rollBound(plan.length, low, high);
+    const gap = bound - available;
+    const continuous = 'For any uniform repeat in this range, including between steps, allow '+
+      cm(bound)+' (rounded up). '+(gap>0 ? 'Short by '+cm(gap)+' for full coverage.' : 'Range covered.');
+    return prefix+'Sample peak: '+cm(worst)+' at '+cm(at)+'. '+result+'\n'+continuous+
+      ' Recheck the repeat before marking panel B.';
   }
 
   const printButton = document.createElement('button');
