@@ -112,7 +112,9 @@
     const stockLength = Math.round(Number(find('available').value)*100);
     const delta = stockLength - p.total;
     line('h2', delta < 0 ? 'Short by '+cm(-delta)+' / Do not cut' : cm(delta)+' left after both panels');
-    line('p','Usable roll: '+cm(stockLength)+' (example defaults to 340 cm). Check against your fabric.');
+    line('p',exampleRoll
+      ? 'Example roll: '+cm(stockLength)+'. Enter your usable length before cutting.'
+      : 'Entered roll: '+cm(stockLength)+'. Check against your fabric before cutting.');
     line('p','Required: '+cm(p.total)+' / '+find('arrangement').textContent);
     line('h3','Panel B starts at '+cm(p.startB));
     line('p','Measure from the beginning of the usable roll, with both panels facing the same direction.');
