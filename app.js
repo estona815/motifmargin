@@ -105,8 +105,14 @@
     const gap = bound - available;
     const continuous = 'For any uniform repeat in this range, including between steps, allow '+
       cm(bound)+' (rounded up). '+(gap>0 ? 'Short by '+cm(gap)+' for full coverage.' : 'Range covered.');
+    const fit = largest(plan, available, [low, high]);
+    const limit = fit.height
+      ? 'Maximum finished height across the range: '+cm(fit.height)+' per panel.'+
+        (fit.next===null ? ' Planner limit reached.' :
+          ' At '+cm(fit.height+1)+', allow '+cm(fit.next)+'.')
+      : 'No positive height covers this range. Even 0.01 cm needs '+cm(fit.next)+'.';
     return prefix+'Sample peak: '+cm(worst)+' at '+cm(at)+'. '+result+'\n'+continuous+
-      ' Recheck the repeat before marking panel B.';
+      '\n'+limit+' Recheck the repeat before marking panel B.';
   }
 
   const printButton = document.createElement('button');
@@ -155,11 +161,14 @@
     line('p','Check the repeat before cutting. Allow separately for shrinkage, damaged ends and squaring. Straight repeats only. This sheet is not to scale.');
   }
   window.addEventListener('beforeprint',prepareSheet);
-  function largest(plan, available) {
+  function largest(plan, available, interval = null) {
     const hems = plan.top + plan.bottom;
     const step = plan.mode === 'matched' ? plan.repeat : 0;
     function cost(height) {
       const length = height + hems;
+      // Every fixed repeat costs at least as much for a longer panel.
+      // Their upper bound is nondecreasing too.
+      if (interval) return CutMath.rollBound(length, interval[0], interval[1]);
       return length + (step ? Math.ceil(length / step) * step : length);
     }
     // Cost is nondecreasing even where the next whole repeat adds a step.
@@ -169,7 +178,7 @@
       if (cost(mid) <= available) low = mid;
       else high = mid;
     }
-    return {height:low, used:low ? cost(low) : 0, next:cost(low+1)};
+    return {height:low, used:low ? cost(low) : 0, next:low===100000 ? null : cost(low+1)};
   }
   function refreshStock() {
     const field = find('available'), button = find('use-size');
@@ -218,7 +227,7 @@
       find('ceiling').textContent = 'No positive height fits. Even 0.01 cm panels need '+cm(best.next)+'.';
       return;
     }
-    find('ceiling').textContent = 'Maximum finished height per panel · '+cm(best.height);
+    find('ceiling').textContent = 'Maximum finished height per panel'+(current.mode==='matched' && current.repeat?' at the selected repeat':'')+' · '+cm(best.height);
     find('next-size').textContent = 'This pair uses '+cm(best.used)+' and leaves '+cm(available-best.used)+'. '+
       (best.height===100000?'Planner height limit reached.':'At '+cm(best.height+1)+' per panel, the pair needs '+cm(best.next)+'.');
     if (best.height!==current.height) {
