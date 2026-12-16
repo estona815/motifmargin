@@ -84,6 +84,26 @@
     rollCheck.style.color = warning ? '#752e14' : '#224438';
   }
 
+  // Compare nearby measurements without changing the selected cut positions.
+  const nearby = document.createElement('p');
+  nearby.id = 'repeat-check';
+  nearby.setAttribute('role','status');
+  nearby.style.cssText = 'margin:8px 0 0;font:500 13px/1.45 var(--sans);overflow-wrap:anywhere';
+  group.append(nearby);
+  function repeatCheck(plan, available) {
+    if (!plan.repeat || plan.mode !== 'matched') return '';
+    const low = Math.max(1, plan.repeat - 10), high = Math.min(100000, plan.repeat + 10);
+    let worst = plan.total, at = plan.repeat;
+    for (let r = low; r <= high; r++) {
+      const used = Math.ceil(plan.length / r) * r + plan.length;
+      if (used > worst) { worst = used; at = r; }
+    }
+    const prefix = 'Repeat check · '+cm(low)+' to '+cm(high)+' in 0.01 cm steps. ';
+    const result = worst > available ? 'Short by '+cm(worst-available)+' at most.' :
+      'All tested repeats fit.';
+    return prefix+'Most fabric: '+cm(worst)+' at '+cm(at)+'. '+result+' Recheck before cutting.';
+  }
+
   const printButton = document.createElement('button');
   printButton.type = 'button';
   printButton.id = 'print-plan';
@@ -123,6 +143,7 @@
     table.querySelectorAll('[id]').forEach(el=>el.removeAttribute('id'));
     paper.append(table);
     line('p','Between panels: '+cm(p.gap)+' offcut. Cut length per panel: '+cm(p.length)+'.');
+    if (nearby.textContent) line('p', nearby.textContent);
     line('h3','Measurements used');
     line('p','Finished height: '+cm(p.height)+' / Top: '+cm(p.top)+' / Bottom: '+cm(p.bottom));
     line('p','Vertical repeat: '+cm(p.repeat)+'. '+caption.textContent);
@@ -150,6 +171,8 @@
     const raw = field.value;
     const valid = /^(?:[0-9]+(?:[.][0-9]{0,2})?|[.][0-9]{1,2})$/.test(raw) && Number(raw) <= 6000;
     field.setAttribute('aria-invalid',String(!valid));
+    nearby.hidden = true;
+    nearby.textContent = '';
     button.hidden = true;
     button.style.display = 'none';
     button.onclick = null;
@@ -161,6 +184,9 @@
       return;
     }
     const available = Math.round(Number(raw)*100);
+    nearby.textContent = repeatCheck(current, available);
+    nearby.hidden = !nearby.textContent;
+    nearby.style.color = nearby.textContent.includes('Short by') ? '#8a361c' : '#224438';
     const mode = current.mode === 'matched' ? 'Matched' : 'End to end';
     const delta = available-current.total, best = largest(current,available);
     const label = (exampleRoll ? 'Example roll' : 'Roll')+' · '+cm(available);
