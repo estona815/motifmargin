@@ -45,6 +45,69 @@
       }
     }
   }
+  const stock = document.createElement('details');
+  stock.className = 'method';
+  stock.id = 'stock';
+  stock.innerHTML = '<summary>What fits on my roll?<span aria-hidden="true">+</span></summary>' +
+    '<div><label for="available">Usable fabric left on the roll (cm)</label>' +
+    '<div class="field" style="max-width:220px"><input id="available" type="number" min="0" max="6000" step="0.01" value="340" inputmode="decimal"><span>cm</span></div>' +
+    '<div role="status"><p id="fits"></p><p id="ceiling" style="color:var(--green);font-weight:700"></p><p id="next-size"></p></div>' +
+    '<button type="button" class="reset" style="min-height:44px" id="use-size">Use this height</button>' +
+    '<p>Both panels keep the same allowances. The maximum uses the current arrangement and the planner’s 1,000 cm height limit. Reserve any extra fabric for trimming before entering the usable length.</p></div>';
+  find('method').before(stock);
+  function largest(plan, available) {
+    const hems = plan.top + plan.bottom;
+    const step = plan.mode === 'matched' ? plan.repeat : 0;
+    function cost(height) {
+      const length = height + hems;
+      return length + (step ? Math.ceil(length / step) * step : length);
+    }
+    // Cost is nondecreasing even where the next whole repeat adds a step.
+    let low = 0, high = 100001;
+    while (low + 1 < high) {
+      const mid = Math.floor((low + high) / 2);
+      if (cost(mid) <= available) low = mid;
+      else high = mid;
+    }
+    return {height:low, used:low ? cost(low) : 0, next:cost(low+1)};
+  }
+  function refreshStock() {
+    const field = find('available'), button = find('use-size');
+    const raw = field.value;
+    const valid = /^(?:[0-9]+(?:[.][0-9]{0,2})?|[.][0-9]{1,2})$/.test(raw) && Number(raw) <= 6000;
+    field.setAttribute('aria-invalid',String(!valid));
+    button.hidden = true;
+    button.style.display = 'none';
+    button.onclick = null;
+    find('ceiling').textContent = find('next-size').textContent = '';
+    if (!current || !valid) {
+      find('fits').textContent = !valid ? 'Enter 0 to 6,000 cm with up to two decimal places.' : 'Correct the measurements first.';
+      return;
+    }
+    const available = Math.round(Number(raw)*100);
+    const mode = current.mode === 'matched' ? 'Matched' : 'End to end';
+    const delta = available-current.total, best = largest(current,available);
+    find('fits').textContent = mode+' · Current plan '+(delta<0?'needs '+cm(-delta)+' more.':'fits with '+cm(delta)+' left.');
+    if (!best.height) {
+      find('ceiling').textContent = 'No positive height fits. Even 0.01 cm panels need '+cm(best.next)+'.';
+      return;
+    }
+    find('ceiling').textContent = 'Maximum finished height per panel · '+cm(best.height);
+    find('next-size').textContent = 'This pair uses '+cm(best.used)+' and leaves '+cm(available-best.used)+'. '+
+      (best.height===100000?'Planner height limit reached.':'At '+cm(best.height+1)+' per panel, the pair needs '+cm(best.next)+'.');
+    if (best.height!==current.height) {
+      button.hidden = false;
+      button.style.display = 'inline-flex';
+      button.textContent = 'Use '+cm(best.height)+' per panel';
+      button.onclick = () => {
+        find('height').value = String(best.height/100);
+        render();
+        find('ceiling').tabIndex = -1;
+        find('ceiling').focus();
+      };
+    }
+  }
+  find('available').addEventListener('input',refreshStock);
   function render() {
     for (const field of fields) {
       find(field).removeAttribute('aria-invalid');
@@ -68,6 +131,7 @@
     scheduleFabric();
     find('unavailable').hidden = !!current;
     find('roll-group').hidden = !current;
+    refreshStock();
     const plan = current;
     setMetric('primary-cut',plan?.startB);
     setMetric('total',plan?.total); setMetric('gap',plan?.gap); setMetric('length',plan?.length);
@@ -104,6 +168,7 @@
   find('inputs').addEventListener('submit',event => event.preventDefault());
   modeControls.forEach(input => input.addEventListener('change',render));
   find('restore').addEventListener('click',() => {
+    find('available').value = '340';
     find('inputs').reset();
     modeControls[0].checked = true;
     render();
