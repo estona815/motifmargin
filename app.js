@@ -51,7 +51,7 @@
   stock.innerHTML = '<summary>What fits on my roll?<span aria-hidden="true">+</span></summary>' +
     '<div><label for="available">Usable fabric left on the roll (cm)</label>' +
     '<div class="field" style="max-width:220px"><input id="available" type="number" min="0" max="6000" step="0.01" value="340" inputmode="decimal"><span>cm</span></div>' +
-    '<div role="status"><p id="fits"></p><p id="ceiling" style="color:var(--green);font-weight:700"></p><p id="next-size"></p></div>' +
+    '<div role="status"><p id="fits"></p><p id="keep-height" style="border-left:3px solid var(--green);padding-left:12px"></p><p id="ceiling" style="color:var(--green);font-weight:700"></p><p id="next-size"></p></div>' +
     '<button type="button" class="reset" style="min-height:44px" id="use-size">Use this height</button>' +
     '<p>Both panels keep the same allowances. The maximum uses the current arrangement and the planner’s 1,000 cm height limit. Reserve any extra fabric for trimming before entering the usable length.</p></div>';
   find('method').before(stock);
@@ -79,7 +79,8 @@
     button.hidden = true;
     button.style.display = 'none';
     button.onclick = null;
-    find('ceiling').textContent = find('next-size').textContent = '';
+    find('keep-height').textContent = find('ceiling').textContent = find('next-size').textContent = '';
+    find('keep-height').hidden = true;
     if (!current || !valid) {
       find('fits').textContent = !valid ? 'Enter 0 to 6,000 cm with up to two decimal places.' : 'Correct the measurements first.';
       return;
@@ -88,6 +89,22 @@
     const mode = current.mode === 'matched' ? 'Matched' : 'End to end';
     const delta = available-current.total, best = largest(current,available);
     find('fits').textContent = mode+' · Current plan '+(delta<0?'needs '+cm(-delta)+' more.':'fits with '+cm(delta)+' left.');
+    // Compare only the requested height. The maximum below is a separate choice.
+    const phase = current.repeat ? current.length % current.repeat : 0;
+    const plain = current.length * 2;
+    const matched = plain + (phase ? current.repeat - phase : 0);
+    const comparison = find('keep-height');
+    const keep = 'Keep '+cm(current.height)+' per panel? ';
+    comparison.hidden = false;
+    if (available < plain) {
+      comparison.textContent = keep+'Neither arrangement fits. Even end to end needs '+cm(plain-available)+' more.';
+    } else if (!phase) {
+      comparison.textContent = keep+'Both use '+cm(plain)+'. '+(current.repeat?'The raw cut spans whole repeats, so the motifs already align.':'No pattern repeat is set.');
+    } else if (available < matched) {
+      comparison.textContent = keep+'Only end to end fits. It uses '+cm(plain)+' and leaves '+cm(available-plain)+'. Panel B starts '+cm(phase)+' into the repeat. Matching needs '+cm(matched-available)+' more than you have.';
+    } else {
+      comparison.textContent = keep+'Both fit. Matching leaves '+cm(available-matched)+'. End to end leaves '+cm(available-plain)+', with panel B starting '+cm(phase)+' into the repeat.';
+    }
     if (!best.height) {
       find('ceiling').textContent = 'No positive height fits. Even 0.01 cm panels need '+cm(best.next)+'.';
       return;
