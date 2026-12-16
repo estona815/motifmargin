@@ -55,6 +55,49 @@
     '<button type="button" class="reset" style="min-height:44px" id="use-size">Use this height</button>' +
     '<p>Both panels keep the same allowances. The maximum uses the current arrangement and the planner’s 1,000 cm height limit. Reserve any extra fabric for trimming before entering the usable length.</p></div>';
   find('method').before(stock);
+
+  const printButton = document.createElement('button');
+  printButton.type = 'button';
+  printButton.id = 'print-plan';
+  printButton.className = 'reset';
+  printButton.textContent = 'Print cut sheet';
+  printButton.addEventListener('click', () => window.print());
+  stock.before(printButton);
+  const paper = document.createElement('section');
+  paper.id = 'cut-sheet';
+  document.body.append(paper);
+  function prepareSheet() {
+    paper.replaceChildren();
+    function line(tag, text) {
+      const el = document.createElement(tag);
+      el.textContent = text;
+      paper.append(el);
+    }
+    line('h1','MotifMargin / Cut sheet');
+    if (!current || find('available').getAttribute('aria-invalid') === 'true') {
+      line('h2','Do not cut');
+      line('p', current ? 'Correct the usable roll length before printing.' : errorText.textContent);
+      return;
+    }
+    const p = current;
+    const stockLength = Math.round(Number(find('available').value)*100);
+    const delta = stockLength - p.total;
+    line('h2', delta < 0 ? 'Short by '+cm(-delta)+' / Do not cut' : cm(delta)+' left after both panels');
+    line('p','Usable roll: '+cm(stockLength)+' (example defaults to 340 cm). Check against your fabric.');
+    line('p','Required: '+cm(p.total)+' / '+find('arrangement').textContent);
+    line('h3','Panel B starts at '+cm(p.startB));
+    line('p','Measure from the beginning of the usable roll, with both panels facing the same direction.');
+    const table = document.querySelector('.plan table').cloneNode(true);
+    table.querySelectorAll('i, caption').forEach(el=>el.remove());
+    table.querySelectorAll('[id]').forEach(el=>el.removeAttribute('id'));
+    paper.append(table);
+    line('p','Between panels: '+cm(p.gap)+' offcut. Cut length per panel: '+cm(p.length)+'.');
+    line('h3','Measurements used');
+    line('p','Finished height: '+cm(p.height)+' / Top: '+cm(p.top)+' / Bottom: '+cm(p.bottom));
+    line('p','Vertical repeat: '+cm(p.repeat)+'. '+caption.textContent);
+    line('p','Check the repeat before cutting. Allow separately for shrinkage, damaged ends and squaring. Straight repeats only. This sheet is not to scale.');
+  }
+  window.addEventListener('beforeprint',prepareSheet);
   function largest(plan, available) {
     const hems = plan.top + plan.bottom;
     const step = plan.mode === 'matched' ? plan.repeat : 0;
