@@ -1,0 +1,54 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MotifMargin · Place the first diamond</title>
+<style>
+*{box-sizing:border-box}body{margin:24px auto;padding:0 16px;max-width:980px;font:16px/1.5 system-ui;color:#203931;background:#f6f2e9}header,.line{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px}header{border-bottom:1px solid #c9cbbf;padding-bottom:14px}a{color:#265348}h1{font:normal clamp(30px,5vw,48px)/1.1 Georgia;margin:22px 0 10px}p{margin:8px 0 16px}main{display:grid;grid-template-columns:1.1fr 1fr;gap:20px}section,figure{margin:0;background:#fffdf7;border-radius:16px;padding:18px;border:1px solid #d9d5c7}figure{padding:12px;align-self:start}canvas{display:block;width:100%;height:360px;border-radius:10px}.preview{position:relative}.marker{position:absolute;left:0;right:0;height:0;border-top:2px dashed #fff;box-shadow:0 1px 1px #14231b;pointer-events:none}.marker span{position:absolute;right:0;bottom:0;background:#173b30;color:white;font:bold 13px system-ui;padding:3px 6px}button{font:inherit;background:white;border:1px solid #88998c;border-radius:9px;padding:9px;min-height:44px;cursor:pointer;color:inherit}button:focus-visible,input:focus-visible{outline:3px solid #a04f30;outline-offset:3px}input{width:100%;accent-color:#235345;height:32px}output{font-weight:700;font-size:22px}#fix{background:#20473a;color:white;width:100%}.presets{display:flex;gap:6px;flex-wrap:wrap}.metrics{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin:14px 0}.metrics div{background:#f2eee4;border-radius:10px;padding:10px}.metrics b{display:block;font-size:20px}#result{font-size:18px;font-weight:bold;color:#165840}.short #result{color:#9b3c1b}figcaption,small{display:block;font-size:14px}figcaption{padding:10px 3px 0}details{margin:20px 0}summary{cursor:pointer;font-weight:600}@media(max-width:760px){main{grid-template-columns:1fr;gap:10px}canvas{height:225px}section{padding:12px}.metrics b{font-size:17px}body{margin:14px auto}h1{font-size:30px}}
+</style>
+<header><strong>MotifMargin / Print placement</strong><a href="index.html">Open the cut planner</a></header>
+<h1>Where should the first diamond land?</h1>
+<p>Two 150 cm curtains. A 340 cm roll. Move the diamond down the finished panels and see when the pair stops fitting.</p>
+<main><figure><div class="preview"><canvas id="cloth" aria-label="Two aligned curtain tops"></canvas><div class="marker"><span id="tag"></span></div></div>
+<figcaption>Both panels start at the same point in the pattern. The dashed line marks the first diamond center at or below the finished top. Preview only.</figcaption></figure>
+<section>
+<div class="line"><label for="depth">Distance from finished top</label><output id="read" for="depth"></output></div>
+<input id="depth" type="range" min="0" max="3199" step="1" value="1400" aria-describedby="help">
+<small id="help">Use arrow keys for 0.01 cm steps. All values in cm.</small>
+<div class="presets"><button data-v="876">8.76</button><button data-v="877">8.77</button><button data-v="1400">14</button><button data-v="2076">20.76</button></div>
+<div class="metrics"><div>Start A<b id="first"></b></div><div>Start B<b id="second"></b></div><div>End of B<b id="end"></b></div><div>Roll length<b>340 cm</b></div></div>
+<div role="status"><p id="result"></p><p id="why"></p></div><button id="fix"></button>
+</section></main>
+<details open><summary>Why does 0.01 cm matter?</summary>
+<p>A diamond center occurs 13.76 cm into this print, then every 32 cm. Leave 5 cm above and below each curtain. With no leading trim, the first center sits 8.76 cm below the finished top. For 8.77 cm, the first cut would have to start before the roll. Move to the next diamond and the leading trim jumps to 31.99 cm.</p>
+<p>Each raw panel is 160 cm, exactly five repeats. That leaves 20 cm for leading trim. Depths from 0 to 8.76 cm and 20.76 to 31.99 cm fit. The suggested alternative minimizes vertical movement within the first repeat. Ties favor less trim.</p>
+</details>
+<small>Fixed example with a straight repeat and a known starting point. The roll is assumed usable edge to edge. Check the actual print and cutting allowance before marking. Settings are separate from the main planner. Built with OpenAI Codex.</small>
+<script src="fabric.js"></script><script>
+const $=id=>document.getElementById(id),cm=x=>(x/100).toFixed(2)+' cm';
+function place(d){
+ const trim=(876-d+3200)%3200;
+ const nearest=trim<=2000?d:d-876<=2076-d?876:2076;
+ return {trim,second:trim+16000,end:trim+32000,nearest};
+}
+function draw(){
+ const d=+$('depth').value,{trim}=place(d);
+ MotifFabric.draw($('cloth'),{top:trim+500,phase:0,height:15000,repeat:3200});
+ document.querySelector('.marker').style.top=(12+d/4544*($('cloth').clientHeight-24))+'px';
+ $('tag').textContent=cm(d);
+ $('cloth').setAttribute('aria-label','Both first diamond centers at '+cm(d)+' from the finished top');
+}
+function update(d){
+ $('depth').value=d;
+ const {trim,second,end,nearest}=place(d),left=34000-end;
+ $('depth').setAttribute('aria-valuetext',cm(d));
+ $('read').textContent=cm(d);$('first').textContent=cm(trim);$('second').textContent=cm(second);$('end').textContent=cm(end);
+ document.body.classList.toggle('short',left<0);
+ $('result').textContent=left<0?'Short by '+cm(-left):left?'Fits with '+cm(left)+' left':'Exact fit · no spare fabric';
+ $('why').textContent=left<0?'Move the diamond '+cm(Math.abs(d-nearest))+(nearest<d?' up':' down')+' to keep both panels at full height.':'Measure both starts from the original roll edge. The '+cm(trim)+' before A is leading trim.';
+ $('fix').hidden=left>=0;
+ $('fix').textContent='Use closest fit · '+cm(nearest);
+ draw()
+}
+$('fix').onclick=()=>{update(place(+$('depth').value).nearest);$('depth').focus()};
+$('depth').oninput=e=>update(+e.target.value);
+document.querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>update(+b.dataset.v));
+window.addEventListener('resize',draw);update(1400)
+</script></html>
